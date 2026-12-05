@@ -1,4 +1,5 @@
 #include "Battle/BattleParty.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattlePartySteps.h"
 #include "Battle/BattleProgram.h"
 #include "Game/GameStateLayout.h"
@@ -329,6 +330,13 @@ namespace Weltall::BattleParty
 			}
 			if (Event == BattleMenuEvents::Cancel)
 			{
+				return EFlow::Return;
+			}
+			// Grid battles: the first hit needs the target within reach (BattleGrid.h).
+			if (!Party.bTargetLocked && PressButton(Event) != NoButton && BattlePartyAttackNeedsReach(Context, Slot)
+				&& !IsInBattleGridReach(Context, Slot, Party.Cursor))
+			{
+				PlaySound(Context, ESound::Refuse);
 				return EFlow::Return;
 			}
 			const uint8 Button = PressButton(Event);

@@ -333,6 +333,34 @@ namespace Weltall
 		uint8 Level = 0;
 	};
 
+	/**
+	 * Grid battles (FGameBalance::bGridBattles, BattleGrid.h): the 3x3 grid laid over the stage, from the party's
+	 * side (column 0) to the enemies' (column 2), and the square each slot stands in. Weltall's own; idle when the
+	 * option is off.
+	 */
+	struct FBattleGrid
+	{
+		static constexpr uint8 NoCell = 0xFF;
+
+		bool bActive = false;
+		/** Column 0's middle square, the step from one column to the next, and from one row to the next (stage units). */
+		int32 OriginX = 0;
+		int32 OriginZ = 0;
+		int32 ColumnX = 0;
+		int32 ColumnZ = 0;
+		int32 RowX = 0;
+		int32 RowZ = 0;
+		/** Each slot's square (column * 3 + row), NoCell for none. */
+		std::array<uint8, 11> Cells{NoCell, NoCell, NoCell, NoCell, NoCell, NoCell, NoCell, NoCell, NoCell, NoCell, NoCell};
+		/** Where each slot stands within its square among the others there (0 its middle). */
+		std::array<uint8, 11> Stack{};
+		/** The column each slot's side started in, which a retreat heads back toward. */
+		std::array<uint8, 11> HomeColumn{};
+		/** Each enemy's steps left for its actions under way, and whether it has acted in them (it backs off only after acting). */
+		std::array<uint8, 11> StepsLeft{};
+		std::array<bool, 11> Acted{};
+	};
+
 	/** A party member's figures as the battle began, which the result screen compares with the end's. */
 	struct FBattleStartFigures
 	{
@@ -446,6 +474,8 @@ namespace Weltall
 		FBattleRuleOptions RuleOptions;
 		/** The player's changes to the balance in use (the rewards', the rules'); the setup keeps them. */
 		FGameBalance Balance;
+		/** Grid battles' grid and squares (set up with the placement when Balance.bGridBattles is on). */
+		FBattleGrid Grid;
 		/**
 		 * Weltall's two gear records' attack multiplier in the new game's state, which the rebalanced rules give them early
 		 * in the story where the original's give 10; the setup keeps them.

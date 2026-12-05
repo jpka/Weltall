@@ -56,6 +56,14 @@ they come in. See [Reporting a problem](#reporting-a-problem) for where to find 
   to have fewer random battles, more of them, or none at all, and to learn Deathblows by practice alone, without
   their level requirements. **Battle rules** and **Arena rules** play by rebalanced rules for battles, items and
   Gear parts, and for the Battling arena, made for rebalanced game data.
+- **Grid battles** (Options → Modding → Grid battles, Off by default) lays an invisible 3x3 grid over the
+  battlefield: the party starts in the column on its side, the enemies in the one on theirs, and any number can share
+  a square. On a character's turn, L2 opens move mode: Up steps toward the enemies, Down back, Left and Right
+  across, each step costing 1 AP from the turn's pool (a diagonal takes two steps). In a Gear a step costs the fuel
+  of its weakest attack. Attack and Combo need an enemy in the character's square or one beside it, diagonals
+  included. Billy's guns, Ether and items reach any square. AP left after a combo can be spent stepping back before
+  the turn ends. Enemies get 3 steps a turn: they close in on whoever they hit, drop a hit they still can't reach,
+  and use the steps left to fall back toward their side.
 - **Optional party changes during free play**: enable **Options → Modding → Party changes**, then hold L2 and
   press Square (the bound Gear L and Menu controls). Story member locks still apply.
 - **Chapter titles** displayed when each chapter begins.

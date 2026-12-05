@@ -1,4 +1,5 @@
 #include "Battle/BattleAction.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattlePartySteps.h"
 #include "Battle/BattleRules.h"
 #include "Battle/BattleSteps.h"
@@ -237,6 +238,12 @@ namespace Weltall::BattleParty
 				}
 				break;
 			case ComboAfterSelect:
+				// Grid battles: a target out of reach is refused, the list kept open.
+				if (Party.Returned != 0 && BattlePartyAttackNeedsReach(Context, Slot) && !IsInBattleGridReach(Context, Slot, Context.Targeting.Target))
+				{
+					PlaySound(Context, ESound::Refuse);
+					Party.Returned = 0;
+				}
 				if (Party.Returned == 0)
 				{
 					PlayMenuCue(Context, EBattleMenuCue::HideArrows, Slot);

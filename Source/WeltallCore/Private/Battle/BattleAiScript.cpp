@@ -172,6 +172,12 @@ namespace Weltall
 			return false;
 		}
 		Context.AiQueue[0] = 0;
+		// Grid battles: a counter in the middle of the party's turn takes no steps; it reaches its attacker or is dropped.
+		if (Context.Grid.bActive)
+		{
+			Context.Grid.StepsLeft[Slot] = 0;
+			Context.Grid.Acted[Slot] = false;
+		}
 		if (Context.HasHitScript[Enemy])
 		{
 			Context.AiQueue.fill(0);

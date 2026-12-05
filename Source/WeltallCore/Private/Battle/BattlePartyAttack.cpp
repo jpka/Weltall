@@ -1,4 +1,5 @@
 #include "Battle/BattleAction.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattleAi.h"
 #include "Battle/BattleParty.h"
 #include "Battle/BattlePartySteps.h"
@@ -359,6 +360,7 @@ namespace Weltall::BattleParty
 	void BeginAttack(FBattleContext& Context, uint8 Slot)
 	{
 		FBattlePartyInput& Party = Context.Party;
+		Party.ApAtAttack = Party.ApLeft;
 		PlayMenuCue(Context, EBattleMenuCue::ApNumbers, Slot);
 		const uint8 Target = Context.SlotTargets[Slot];
 		ResetQueue(Context, Slot, Target);
@@ -614,7 +616,7 @@ namespace Weltall::BattleParty
 			Frame.Pc = AttackAfterCancel;
 			if (Event == BattleMenuEvents::Cancel)
 			{
-				if (Party.ApLeft == Party.ApAtStart)
+				if (Party.ApLeft == Party.ApAtAttack)
 				{
 					if (Context.Show != nullptr)
 					{
@@ -663,6 +665,12 @@ namespace Weltall::BattleParty
 			PlayMenuCue(Context, EBattleMenuCue::ShowApNumbers, Slot, 1);
 			if (Event == BattleMenuEvents::Cancel || PressCost(Event) == 0)
 			{
+				return EFlow::Return;
+			}
+			// Grid battles: the first hit needs the target within reach (BattleGrid.h).
+			if (!Party.bTargetLocked && BattlePartyAttackNeedsReach(Context, Slot) && !IsInBattleGridReach(Context, Slot, Party.Cursor))
+			{
+				PlaySound(Context, ESound::Refuse);
 				return EFlow::Return;
 			}
 			if (IsDrawnAsId(Context, Slot))

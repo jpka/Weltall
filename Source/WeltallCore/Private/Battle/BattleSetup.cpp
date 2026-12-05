@@ -3,6 +3,7 @@
 #include "Battle/BattleContext.h"
 #include "Battle/BattleEnd.h"
 #include "Battle/BattleGameState.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattleParty.h"
 #include "Battle/BattlePartyStart.h"
 #include "Battle/BattleProgram.h"
@@ -519,6 +520,10 @@ namespace Weltall
 				return;
 			}
 			InitParty(Context);
+			if (Context.Balance.bGridBattles)
+			{
+				InitBattleGrid(Context);
+			}
 			break;
 		case EBattleSetupStage::Order:
 			ListItems(Context);

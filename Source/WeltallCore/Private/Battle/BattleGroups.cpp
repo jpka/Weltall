@@ -1,4 +1,5 @@
 #include "Battle/BattleAction.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattleRules.h"
 #include "Battle/BattleSteps.h"
 
@@ -69,6 +70,8 @@ namespace Weltall
 			Moved.Group = Group;
 			To->Places = static_cast<uint8>(To->Places | SlotBit(Place));
 			Moved.Position = Mover < FBattleContext::PartySlotCount ? Context.Stage.PartyPlace(Group, Place) : Context.Stage.EnemyPlace(Group, Place);
+			// Grid battles: the group's place is the rules' alone; the member still stands in its square.
+			SettleOnBattleGrid(Context, Mover);
 		}
 
 		void MoveGearToTargetGroup(FBattleContext& Context, uint8 Mover, uint8 Target)
@@ -91,6 +94,7 @@ namespace Weltall
 			To->Count = 1;
 			To->Places = 1;
 			Moved.Position = Mover < FBattleContext::PartySlotCount ? Context.Stage.PartyGearPlace(Group) : Context.Stage.EnemyGearPlace(Group);
+			SettleOnBattleGrid(Context, Mover);
 		}
 
 		bool PlanApproachPath(FBattleContext& Context, uint8 Actor, uint8 Target)

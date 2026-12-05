@@ -255,6 +255,8 @@ TEST_CASE("The settings' text lists every setting and reads back the same", "[Se
 	CHECK(ValueOf(Defaults, "balance.battle_rules") == "original");
 	CHECK(ValueOf(Defaults, "balance.arena_rules") == "original");
 	CHECK(ReadPlayerSettings("balance.arena_rules = basic\n").Balance.ArenaRules == EArenaRules::Basic);
+	CHECK(ValueOf(Defaults, "balance.grid_battles") == "false");
+	CHECK(ReadPlayerSettings("balance.grid_battles = true\n").Balance.bGridBattles);
 	CHECK(ReadPlayerSettings("balance.experience = 3x\n").Balance.Experience == ERewardRate::Triple);
 	CHECK(ReadPlayerSettings("balance.experience = 0x\n").Balance.Experience == ERewardRate::None);
 	CHECK(ReadPlayerSettings("balance.gold = 0.5x\n").Balance.Gold == ERewardRate::Half);

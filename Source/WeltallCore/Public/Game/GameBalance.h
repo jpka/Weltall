@@ -61,6 +61,12 @@ namespace Weltall
 		bool bDeathblowLevels = true;
 		EBattleRules BattleRules = EBattleRules::Original;
 		EArenaRules ArenaRules = EArenaRules::Original;
+		/**
+		 * Grid battles: the stage is a 3x3 grid (BattleGrid). A turn's AP (a gear's fuel) pays for steps between its
+		 * squares, a physical attack needs its target in the attacker's square or one beside it, and the enemies close in
+		 * and back off on a move budget of their own. Off, battles play as in the original.
+		 */
+		bool bGridBattles = false;
 
 		bool operator==(const FGameBalance&) const = default;
 	};

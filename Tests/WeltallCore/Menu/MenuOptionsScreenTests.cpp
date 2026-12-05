@@ -193,7 +193,8 @@ TEST_CASE("The Modding page changes balance and party options without external a
 	Press(Menu, EPadButton::Left);
 	CHECK(Settings.Current.Balance.Encounters == EEncounterRate::Half);
 	// Down turns Deathblow levels off; once more, Left wraps Battle rules round to Rebalanced; past Arena rules, Left
-	// turns the party-change switch on; Up four times returns to Encounters, which Left steps again.
+	// turns Grid battles on, and below it the party-change switch; Up five times returns to Encounters, which Left steps
+	// again.
 	Press(Menu, EPadButton::Down);
 	Press(Menu, EPadButton::Left);
 	CHECK_FALSE(Settings.Current.Balance.bDeathblowLevels);
@@ -203,8 +204,11 @@ TEST_CASE("The Modding page changes balance and party options without external a
 	Press(Menu, EPadButton::Down);
 	Press(Menu, EPadButton::Down);
 	Press(Menu, EPadButton::Left);
+	CHECK(Settings.Current.Balance.bGridBattles);
+	Press(Menu, EPadButton::Down);
+	Press(Menu, EPadButton::Left);
 	CHECK(Settings.Current.bPartyChangeAnywhere);
-	for (int32 Row = 0; Row < 4; ++Row)
+	for (int32 Row = 0; Row < 5; ++Row)
 	{
 		Press(Menu, EPadButton::Up);
 	}
@@ -214,7 +218,7 @@ TEST_CASE("The Modding page changes balance and party options without external a
 	Press(Menu, EPadButton::Cross);
 	Press(Menu, EPadButton::R1);
 	Press(Menu, EPadButton::Right);
-	CHECK(Settings.Current.Balance == FGameBalance{ERewardRate::Double, ERewardRate::ThreeQuarters, EEncounterRate::Quarter, false, false, EBattleRules::Rebalanced, EArenaRules::Original});
+	CHECK(Settings.Current.Balance == FGameBalance{ERewardRate::Double, ERewardRate::ThreeQuarters, EEncounterRate::Quarter, false, false, EBattleRules::Rebalanced, EArenaRules::Original, true});
 	Press(Menu, EPadButton::Circle, 40);
 	REQUIRE(Settings.Kept.size() == 1);
 	CHECK(Settings.Kept.front().Balance.Gold == ERewardRate::ThreeQuarters);

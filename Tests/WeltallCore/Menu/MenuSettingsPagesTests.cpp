@@ -154,7 +154,7 @@ TEST_CASE("The Modding page's balance rows show the original first and step thro
 {
 	FPlayerSettings Settings;
 	bool bCustomPicked = false;
-	REQUIRE(FSettingsPages::RowCount(ESettingsPage::Modding) == 9);
+	REQUIRE(FSettingsPages::RowCount(ESettingsPage::Modding) == 10);
 	const FSettingsRow Heading = FSettingsPages::Row(ESettingsPage::Modding, 0, Settings);
 	CHECK(Heading.bHeading);
 	CHECK(Heading.Label == Text::Modding::Balance);
@@ -221,11 +221,18 @@ TEST_CASE("The Modding page's balance rows show the original first and step thro
 	REQUIRE(FSettingsPages::Step(ESettingsPage::Modding, 6, 1, Settings, bCustomPicked));
 	CHECK(Settings.Balance.ArenaRules == EArenaRules::Original);
 
-	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 8, Settings).Label == Text::Modding::ExplorationFastForward.Label);
-	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 8, Settings).Value == "Off");
-	REQUIRE(FSettingsPages::Step(ESettingsPage::Modding, 8, 1, Settings, bCustomPicked));
+	// Grid battles: off unless chosen.
+	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 7, Settings).Label == Text::Modding::GridBattles.Label);
+	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 7, Settings).Value == "Off");
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Modding, 7, 1, Settings, bCustomPicked));
+	CHECK(Settings.Balance.bGridBattles);
+	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 7, Settings).Value == "On");
+
+	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 9, Settings).Label == Text::Modding::ExplorationFastForward.Label);
+	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 9, Settings).Value == "Off");
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Modding, 9, 1, Settings, bCustomPicked));
 	CHECK(Settings.Balance.bExplorationFastForward);
-	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 8, Settings).Value == "On");
+	CHECK(FSettingsPages::Row(ESettingsPage::Modding, 9, Settings).Value == "On");
 	CHECK(FSettingsPages::Title(ESettingsPage::Modding) == Text::Titles::Modding);
 }
 

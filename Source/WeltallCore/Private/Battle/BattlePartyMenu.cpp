@@ -1,4 +1,8 @@
+#include "Battle/BattleAction.h"
+#include "Battle/BattleAi.h"
+#include "Battle/BattleRules.h"
 #include "Battle/BattleGameState.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattlePartySteps.h"
 #include "Battle/BattleSteps.h"
 #include "Battle/BattleTurn.h"
@@ -226,6 +230,55 @@ namespace Weltall::BattleParty
 			Context.Party.bTurnOver = true;
 		}
 
+		/** Grid battles: an enemy that stands within reach of the member's physical attacks (any, when they need none). */
+		bool FoeInReach(const FBattleContext& Context, uint8 Slot)
+		{
+			if (!BattlePartyAttackNeedsReach(Context, Slot))
+			{
+				return true;
+			}
+			for (uint8 Enemy = FBattleContext::PartySlotCount; Enemy < FBattleContext::SlotCount; ++Enemy)
+			{
+				if ((Context.Living & BattleRules::SlotBit(Enemy)) != 0 && IsInBattleGridReach(Context, Slot, Enemy))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		enum EGridMovePc : uint8
+		{
+			GridMoveStart,
+			GridMoveCockpitFuel,
+			GridMoveCockpitShown,
+			GridMoveChoose,
+			GridMoveStarted,
+			GridMoveWalking,
+		};
+
+		/** The steps end: back to the ring as it was, or, after a combo, the turn's end with its window closed again. */
+		EFlow EndGridMove(FBattleContext& Context, uint8 Slot, bool bRetreat)
+		{
+			FBattlePartyInput& Party = Context.Party;
+			Party.bGridWalk = false;
+			if (bRetreat)
+			{
+				Context.bActionsPlayed = true;
+				PlayMenuCue(Context, EBattleMenuCue::CloseCommandHud, Slot);
+				return EFlow::Return;
+			}
+			if (Context.ApRecords[Slot].InGear == 0)
+			{
+				PlayMenuCue(Context, EBattleMenuCue::ShowApNumbers, Slot, 0);
+			}
+			const uint8 Target = Context.SlotTargets[Slot];
+			FrameCamera(Context, static_cast<uint16>(Bit(Context, Slot) | Bit(Context, Target)));
+			SetMarkers(Context, Bit(Context, Target == NoTarget ? 0 : Target));
+			Party.ShownState = 0xFF;
+			return EFlow::Return;
+		}
+
 		/** The ring's command under the cursor carried out (the three action buttons all confirm). */
 		EFlow Confirm(FBattleContext& Context, uint8 Slot, uint8 State)
 		{
@@ -235,6 +288,12 @@ namespace Weltall::BattleParty
 			case S::Attack:
 			case S::GearAttack:
 				if (Context.SlotTargets[Slot] == NoTarget)
+				{
+					PlayMenuSound(Context, ESound::Refuse);
+					return EFlow::Return;
+				}
+				// Grid battles: no AP left after the steps, or no enemy within reach.
+				if (Context.Grid.bActive && ((State == S::Attack && Party.ApLeft == 0) || !FoeInReach(Context, Slot)))
 				{
 					PlayMenuSound(Context, ESound::Refuse);
 					return EFlow::Return;
@@ -256,7 +315,7 @@ namespace Weltall::BattleParty
 			case S::GearEther:
 				return Call(Context, EBattlePartyRoutine::EtherMenu);
 			case S::Combo:
-				if (Context.SlotTargets[Slot] == NoTarget)
+				if (Context.SlotTargets[Slot] == NoTarget || !FoeInReach(Context, Slot))
 				{
 					PlayMenuSound(Context, ESound::Refuse);
 					return EFlow::Return;
@@ -313,6 +372,7 @@ namespace Weltall::BattleParty
 		Context.Occupancy[PartyGears + Group].Places = 1;
 		Context.Occupancy[PartyGears + Group].Count = 1;
 		Place.Position = Context.Stage.PartyGearPlace(Group);
+		SettleOnBattleGrid(Context, Slot);
 	}
 
 	void BeginBoarding(FBattleContext& Context, uint8 Slot)
@@ -368,6 +428,113 @@ namespace Weltall::BattleParty
 		return EFlow::Return;
 	}
 
+	EFlow RunGridMove(FBattleContext& Context, FBattlePartyFrame& Frame)
+	{
+		FBattlePartyInput& Party = Context.Party;
+		const uint8 Slot = Party.Actor;
+		const bool bRetreat = Frame.Count != 0;
+		const bool bInGear = Context.ApRecords[Slot].InGear != 0;
+		switch (Frame.Pc)
+		{
+		case GridMoveStart:
+			// After a combo its playback's end closed the command window and holds the presses: both undone for the steps.
+			Context.bActionsPlayed = false;
+			Party.bMenuSounds = true;
+			FrameCamera(Context, Bit(Context, Slot));
+			SetMarkers(Context, 0);
+			if (bInGear)
+			{
+				if (bRetreat && Context.PartyCharacters[Slot] != ChuChu)
+				{
+					PlayMenuCue(Context, EBattleMenuCue::OpenCockpit, Slot);
+					Frame.Pc = GridMoveCockpitFuel;
+					return EFlow::Yield;
+				}
+				Frame.Pc = GridMoveChoose;
+				return EFlow::Yield;
+			}
+			if (bRetreat)
+			{
+				PlayMenuCue(Context, EBattleMenuCue::MakeCommandHud, Slot);
+			}
+			PlayMenuCue(Context, EBattleMenuCue::ApNumbers, Slot);
+			PlayMenuCue(Context, EBattleMenuCue::ShowApNumbers, Slot, 1);
+			Frame.Pc = GridMoveChoose;
+			return EFlow::Yield;
+		case GridMoveCockpitFuel:
+			PlayMenuCue(Context, EBattleMenuCue::CockpitFuel, Slot);
+			Frame.Pc = GridMoveCockpitShown;
+			return EFlow::Yield;
+		case GridMoveCockpitShown:
+			PlayMenuCue(Context, EBattleMenuCue::ShowCockpit, Slot);
+			Frame.Pc = GridMoveChoose;
+			return EFlow::Yield;
+		case GridMoveChoose:
+		{
+			if (!bInGear)
+			{
+				PlayMenuCue(Context, EBattleMenuCue::ApTicks, Slot);
+			}
+			const uint8 Event = Party.Event;
+			if (Event == BattleMenuEvents::Nothing)
+			{
+				return EFlow::Yield;
+			}
+			if (Event > BattleMenuEvents::Up)
+			{
+				return EndGridMove(Context, Slot, bRetreat);
+			}
+			const uint8 To = BattleGridNeighbour(Context, Slot, Event);
+			if (To == FBattleGrid::NoCell || !CanPayBattleGridStep(Context, Slot))
+			{
+				PlaySound(Context, ESound::Refuse);
+				return EFlow::Yield;
+			}
+			PayBattleGridStep(Context, Slot);
+			PlayMenuCue(Context, bInGear ? EBattleMenuCue::CockpitFuel : EBattleMenuCue::ApNumbers, Slot);
+			MoveOnBattleGrid(Context, Slot, To);
+			// The walk: a playback of the end record alone, whose walk home takes the member to its new square.
+			Party.bMenuSounds = false;
+			Party.bGridWalk = true;
+			Context.bActionsPlayed = false;
+			Context.PerformanceIndex = 0;
+			ResetQueue(Context, Slot, Slot);
+			ClearBattlePerformance(Context);
+			if (Context.Show != nullptr)
+			{
+				Context.Show->BeginPlayback(true, Slot, Slot, FindNextReadySlot(Context, Slot));
+			}
+			Frame.Pc = GridMoveStarted;
+			return EFlow::Yield;
+		}
+		case GridMoveStarted:
+			if (ShowBlocks(Context))
+			{
+				return EFlow::Yield;
+			}
+			QueueEnd(Context, Slot);
+			Frame.Pc = GridMoveWalking;
+			return EFlow::Yield;
+		case GridMoveWalking:
+			if (!Context.bActionsPlayed)
+			{
+				return EFlow::Yield;
+			}
+			Context.bActionsPlayed = false;
+			Party.bGridWalk = false;
+			Party.bMenuSounds = true;
+			FrameCamera(Context, Bit(Context, Slot));
+			if (bRetreat && !CanPayBattleGridStep(Context, Slot))
+			{
+				return EndGridMove(Context, Slot, bRetreat);
+			}
+			Frame.Pc = GridMoveChoose;
+			return EFlow::Yield;
+		default:
+			return EFlow::Return;
+		}
+	}
+
 	EFlow RunMenuState(FBattleContext& Context, uint8 Slot)
 	{
 		FBattlePartyInput& Party = Context.Party;
@@ -396,6 +563,15 @@ namespace Weltall::BattleParty
 		{
 			Move(Context, Slot, Ring->Moves[Event], Event);
 			return EFlow::Return;
+		}
+		if (Event == BattleMenuEvents::L2 && Context.Grid.bActive)
+		{
+			if (!CanPayBattleGridStep(Context, Slot))
+			{
+				PlayMenuSound(Context, ESound::Refuse);
+				return EFlow::Return;
+			}
+			return Call(Context, EBattlePartyRoutine::GridMove);
 		}
 		if (Event == BattleMenuEvents::Confirm || Event == BattleMenuEvents::Weak || Event == BattleMenuEvents::Strong)
 		{

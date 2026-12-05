@@ -165,6 +165,8 @@ namespace Weltall
 		Board,
 		/** Frames that pass without the event being read (windows opening and closing). */
 		Frames,
+		/** Grid battles (FGameBalance::bGridBattles): L2's steps between the grid's squares, or the steps back after a combo (Count 1). */
+		GridMove,
 	};
 
 	/** A routine under way: where it resumes and, for Frames, how many are left. */
@@ -249,6 +251,8 @@ namespace Weltall
 
 		uint8 ApLeft = 0;
 		uint8 ApAtStart = 0;
+		/** The AP left as the attack mode began (ApAtStart unless grid battles' steps took some): no press taken while it is unchanged. */
+		uint8 ApAtAttack = 0;
 		/** The AP (or the button) of the press being handled. */
 		uint8 Cost = 0;
 		/** The attack buttons pressed this turn in order (0 Fierce, 2 Weak, 3 Strong; a gear's 0-2), FFh after them. */
@@ -286,6 +290,9 @@ namespace Weltall
 		bool bStoredCombo = false;
 		bool bGearPressed = false;
 		bool bAutoTurn = false;
+		/** Grid battles: a step's walk is playing (its end leaves the command window open), and the turn's steps back were offered. */
+		bool bGridWalk = false;
+		bool bGridRetreatOffered = false;
 
 		/** The frame's event, and the last two directions pressed (FFh none). */
 		uint8 Event = BattleMenuEvents::Nothing;

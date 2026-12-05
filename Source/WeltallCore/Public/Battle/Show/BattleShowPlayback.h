@@ -80,7 +80,7 @@ namespace Weltall
 		/** The performer's slot (+24h); the action's actor (+20h). */
 		int32 PerformerSlot = 0;
 		int32 Actor = 0;
-		/** The step's state (+1Ch): 2 the last leg, 4 an animation, 5 the walk home, 6 a leg of the route, 7 the numbers, 8 an effect, 9 a model record, 10 the end. */
+		/** The step's state (+1Ch): 2 the last leg, 4 an animation, 5 the walk home, 6 a leg of the route, 7 the numbers, 8 an effect, 9 a model record, 10 the end, 11 a grid battle's leap to a new square (Weltall's own). */
 		int32 State = 0;
 		/** The first target's slot (+28h). */
 		int32 FirstTargetSlot = 0;
@@ -96,6 +96,8 @@ namespace Weltall
 		bool bReady = true;
 		int32 Event = 0;
 		bool bModelRecordRan = false;
+		/** Weltall's own: the actor walked out to its target in this playback (grid battles leap home only from a step). */
+		bool bWalkedOut = false;
 	};
 
 	/**
@@ -357,6 +359,8 @@ namespace Weltall
 		/** The sprites of the mask's slots, each aimed at Aimer; how many. */
 		int32 ListTargetSprites(uint16 Mask, std::array<FSprite*, 12>& Listed, FSprite* Aimer);
 		void FaceEachOther(FSprite& First, FSprite& Second);
+		/** A grid battle's leap ends: the performer set down on its square. */
+		void Land(FSprite& Sprite);
 		void Arrive(FSprite& Sprite, FSprite* Target);
 		void Approach(FSprite& Sprite, FSprite* Target);
 		/** The route's waypoint the walk is at; none (a fault) past the route. */

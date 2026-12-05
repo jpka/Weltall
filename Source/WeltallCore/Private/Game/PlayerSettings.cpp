@@ -356,6 +356,7 @@ namespace Weltall
 			Visitor.Flag("balance.deathblow_levels", Balance.bDeathblowLevels);
 			Visitor.Choice("balance.battle_rules", Balance.BattleRules, {"original", "rebalanced"});
 			Visitor.Choice("balance.arena_rules", Balance.ArenaRules, {"original", "basic", "expert"});
+			Visitor.Flag("balance.grid_battles", Balance.bGridBattles);
 			Visitor.Flag("game.party_change_anywhere", Settings.bPartyChangeAnywhere);
 
 			auto& PerfectWorks = Settings.PerfectWorks;

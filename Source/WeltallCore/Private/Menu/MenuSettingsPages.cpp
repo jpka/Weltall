@@ -127,7 +127,7 @@ namespace Weltall
 
 		namespace Modding
 		{
-			enum : int32 { Balance, Experience, Gold, Encounters, DeathblowLevels, BattleRules, ArenaRules, PartyChanges, ExplorationFastForward, Count };
+			enum : int32 { Balance, Experience, Gold, Encounters, DeathblowLevels, BattleRules, ArenaRules, GridBattles, PartyChanges, ExplorationFastForward, Count };
 			constexpr int32 RewardRates = static_cast<int32>(OptionsText::Modding::RewardValues.size());
 			constexpr int32 EncounterRates = 5;
 			constexpr int32 BattleRuleChoices = static_cast<int32>(OptionsText::Modding::BattleRulesValues.size());
@@ -353,6 +353,8 @@ namespace Weltall
 				return Shown(Text::Modding::BattleRules, ChoiceName(Settings.Balance.BattleRules, Text::Modding::BattleRulesValues));
 			case Modding::ArenaRules:
 				return Shown(Text::Modding::ArenaRules, ChoiceName(Settings.Balance.ArenaRules, Text::Modding::ArenaRulesValues));
+			case Modding::GridBattles:
+				return Shown(Text::Modding::GridBattles, OnOff(Settings.Balance.bGridBattles));
 			case Modding::PartyChanges:
 				return Shown(Text::Modding::PartyChanges, OnOff(Settings.bPartyChangeAnywhere));
 			case Modding::ExplorationFastForward:
@@ -580,6 +582,9 @@ namespace Weltall
 				return StepChoice(Settings.Balance.BattleRules, Direction, Modding::BattleRuleChoices);
 			case Modding::ArenaRules:
 				return StepChoice(Settings.Balance.ArenaRules, Direction, Modding::ArenaRuleChoices);
+			case Modding::GridBattles:
+				Settings.Balance.bGridBattles = !Settings.Balance.bGridBattles;
+				return true;
 			case Modding::PartyChanges:
 				Settings.bPartyChangeAnywhere = !Settings.bPartyChangeAnywhere;
 				return true;

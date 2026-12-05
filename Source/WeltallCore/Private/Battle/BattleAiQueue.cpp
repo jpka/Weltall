@@ -2,6 +2,7 @@
 #include "Battle/BattleAi.h"
 #include "Battle/BattleAiMemory.h"
 #include "Battle/BattleAiSteps.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattleRules.h"
 #include "Battle/BattleSteps.h"
 
@@ -117,8 +118,58 @@ namespace Weltall
 			}
 		}
 
+		/** Whether the actor's show so far walks it up to its target (a move record). */
+		bool HasMoveRecord(const FBattleContext& Context)
+		{
+			for (uint8 Index = 0; Index < Context.PerformanceIndex && Index < FBattleContext::PerformanceCount; ++Index)
+			{
+				if (Context.Performances[Index].Code == MoveCode)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * Grid battles: an act that must reach its target first steps the actor closer (BattleGrid.h). False when the
+		 * target stays out of reach and the act is dropped. Having stepped, the actor walks up to the target for the act.
+		 */
+		bool ReachForAct(FBattleContext& Context, uint8 Actor, const FEntry& Entry)
+		{
+			if (!BattleGridNeedsReach(Context, Actor, Entry.Command, Entry.Targets))
+			{
+				return true;
+			}
+			const uint8 Target = FirstSlot(Entry.Targets);
+			const uint8 Before = Context.Grid.Cells[Actor];
+			const FBattleStagePoint Start = Context.Slots[Actor].Position;
+			if (!CloseInOnBattleGrid(Context, Actor, Target))
+			{
+				return false;
+			}
+			if (Context.Grid.Cells[Actor] != Before && !HasMoveRecord(Context))
+			{
+				if (FBattlePerformance* Current = Record(Context))
+				{
+					Current->Code = MoveCode;
+					Current->Parameter = 0;
+					Current->Targets = Entry.Targets;
+					BattleSteps::PlanApproachPath(Context, Actor, Target);
+					Context.Route[0].X = Start.X;
+					Context.Route[0].Z = Start.Z;
+					Append(Context, Actor, 0);
+				}
+			}
+			return true;
+		}
+
 		void Act(FBattleContext& Context, uint8 Actor, const FEntry& Entry)
 		{
+			if (!ReachForAct(Context, Actor, Entry))
+			{
+				return;
+			}
 			ActMessage(Context, Actor, Entry);
 			Context.CurrentAttack = static_cast<uint8>(Entry.Command + 1);
 			PerformBattleCommand(Context, Actor, static_cast<uint8>(Context.CurrentAttack - 1), Entry.Targets, Entry.Code);
@@ -147,6 +198,12 @@ namespace Weltall
 
 		void Move(FBattleContext& Context, uint8 Actor, const FEntry& Entry, uint8 First)
 		{
+			// Grid battles: an enemy walking up to a party member steps toward it on the grid, and walks up only within reach.
+			if (Context.Grid.bActive && Actor >= FBattleContext::PartySlotCount && First < FBattleContext::PartySlotCount
+				&& !CloseInOnBattleGrid(Context, Actor, First))
+			{
+				return;
+			}
 			FBattlePerformance* Current = Record(Context);
 			if (Current == nullptr)
 			{
@@ -285,6 +342,8 @@ namespace Weltall
 
 	void FinishBattleAiQueue(FBattleContext& Context, uint8 Actor)
 	{
+		// Grid battles: steps left after acting take the enemy back toward its side; the end record walks it there.
+		BackOffOnBattleGrid(Context, Actor);
 		if (InGear(Context, Actor))
 		{
 			if (FBattlePerformance* Current = Record(Context))
@@ -325,6 +384,7 @@ namespace Weltall
 		ResetBattleTurnTotals(Context);
 		ClearBattlePerformance(Context);
 		Context.Performances[0].Actor = Slot;
+		BeginBattleGridEnemyActions(Context, Slot);
 	}
 
 	void BeginBattleEnemyPlayback(FBattleContext& Context, uint8 Slot)

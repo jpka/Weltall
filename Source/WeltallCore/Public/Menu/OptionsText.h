@@ -167,6 +167,7 @@ namespace Weltall::OptionsText
 		inline constexpr std::array<std::string_view, 2> BattleRulesValues{"Original", "Rebalanced"};
 		inline constexpr FRow ArenaRules{"Arena rules", {"Basic and Expert use the", "rebalanced Battling rules.", "Expert adds 2-player tweaks."}};
 		inline constexpr std::array<std::string_view, 3> ArenaRulesValues{"Original", "Basic", "Expert"};
+		inline constexpr FRow GridBattles{"Grid battles", {"L2 moves a square for 1 AP.", "Hits need a foe beside you.", "Enemies move the same way."}};
 		inline constexpr FRow ExplorationFastForward{"Field fast-forward", {"Camera L/R change speed on", "the field and world map.", "Includes in-game scenes."}};
 		inline constexpr std::array<std::string_view, 5> EncounterValues{"None", "1/4", "1/2", "Normal", "2x"};
 		inline constexpr std::string_view Mods = "Mods";

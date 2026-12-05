@@ -61,6 +61,8 @@ namespace Weltall
 		constexpr int32 EffectState = 8;
 		constexpr int32 ModelRecord = 9;
 		constexpr int32 Ending = 10;
+		/** Weltall's own: a grid battle's step, the leap from one square to another (BattleGrid.h). */
+		constexpr int32 GridLeap = 11;
 
 		uint16 SlotBit(int32 Slot)
 		{
@@ -361,6 +363,9 @@ namespace Weltall
 			case LastLeg:
 				Arrive(*StepPerformer, StepPerformer->Target);
 				break;
+			case GridLeap:
+				Land(*StepPerformer);
+				[[fallthrough]];
 			case WalkingHome:
 				if (!IsHidden(FBattleSprites::SlotOf(*StepPerformer)))
 				{
@@ -386,11 +391,23 @@ namespace Weltall
 			{
 			case LastLeg:
 			case RouteLeg:
+			case GridLeap:
 			{
 				const int32 Distance = DistanceToGoal(*StepPerformer);
 				if (Play.LastDistance < Distance)
 				{
-					if (Play.State == LastLeg)
+					if (Play.State == GridLeap)
+					{
+						// Past its square: down on it, in its stance, facing the other side.
+						Land(*StepPerformer);
+						if (!IsHidden(FBattleSprites::SlotOf(*StepPerformer)))
+						{
+							Show.Sprites.SetAnimation(*StepPerformer, Stance(*StepPerformer));
+						}
+						FaceHome(Play.PerformerSlot);
+						SetState(Ending);
+					}
+					else if (Play.State == LastLeg)
 					{
 						Arrive(*StepPerformer, StepTarget);
 					}
@@ -578,6 +595,7 @@ namespace Weltall
 				if (Record().Parameter == 0)
 				{
 					Play.bReady = false;
+					Play.bWalkedOut = true;
 					NextWaypoint(Sprite);
 					Sprite.Listener = &AnimationEnd;
 				}
@@ -674,6 +692,13 @@ namespace Weltall
 				return EShowFlow::Done;
 			}
 			Actor->SavedPoint = {static_cast<int16>(Home.X), 0, static_cast<int16>(Home.Z)};
+			if (Show.Context->Grid.bActive && !Play.bWalkedOut)
+			{
+				// Grid battles: a step to another square is the leap the fighters take between their places.
+				WalkTo(*Actor, JumpAnimation);
+				SetState(GridLeap);
+				return EShowFlow::Done;
+			}
 			Show.Sprites.SetAnimation(*Actor, WalkHomeAnimation);
 			return EShowFlow::Done;
 		}
@@ -877,6 +902,13 @@ namespace Weltall
 		}
 		WalkTo(Sprite, JumpAnimation);
 		SetState(LastLeg);
+	}
+
+	void FBattlePlayback::Land(FSprite& Sprite)
+	{
+		Sprite.Position[0] = Sprite.SavedPoint[0] << 16;
+		Sprite.Position[2] = Sprite.SavedPoint[2] << 16;
+		Play.bReady = true;
 	}
 
 	void FBattlePlayback::Arrive(FSprite& Sprite, FSprite* Target)

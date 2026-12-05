@@ -119,6 +119,11 @@ namespace Weltall
 		void BeginBoarding(FBattleContext& Context, uint8 Slot);
 		void FinishBoarding(FBattleContext& Context, uint8 Slot);
 		EFlow RunBoard(FBattleContext& Context, FBattlePartyFrame& Frame);
+		/**
+		 * Grid battles' steps (BattleGrid.h): a direction steps the member a square, paid and walked; another button
+		 * ends them. Count 1: the steps back after a combo, its command window opened again for them.
+		 */
+		EFlow RunGridMove(FBattleContext& Context, FBattlePartyFrame& Frame);
 		/** The boarded gear takes the first party gear place free, its own group's when that one is. */
 		void PlaceBoardedGear(FBattleContext& Context, uint8 Slot);
 

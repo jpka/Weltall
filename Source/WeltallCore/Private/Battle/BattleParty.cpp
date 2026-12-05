@@ -1,6 +1,7 @@
 #include "Battle/BattleParty.h"
 
 #include "Battle/BattleGameState.h"
+#include "Battle/BattleGrid.h"
 #include "Battle/BattlePartySteps.h"
 #include "Battle/BattleProgram.h"
 #include "Battle/BattleRules.h"
@@ -104,6 +105,8 @@ namespace Weltall
 			Party.GearHits = 0;
 			Party.LastDirection = 0xFF;
 			Party.bGearPressed = false;
+			Party.bGridWalk = false;
+			Party.bGridRetreatOffered = false;
 		}
 
 		/** The command window opens: the turn's sound, the disabled commands, the state the menu opens on; a gear's turn start. */
@@ -158,6 +161,15 @@ namespace Weltall
 			{
 				Context.ApRecords[Slot].InGear = 1;
 			}
+		}
+
+		/** A combo has played (its hits paid from the turn's AP, or a gear's fuel), the member stands, and a step is affordable. */
+		bool OffersGridRetreat(FBattleContext& Context, uint8 Slot)
+		{
+			const FBattlePartyInput& Party = Context.Party;
+			const bool bAttacked = Party.bStoresAp || Party.bStoredCombo || Party.GearHits != 0;
+			return Context.Grid.bActive && !Party.bGridRetreatOffered && bAttacked && Context.End == BattleEnd::Running
+				&& (Context.Living & BattleRules::SlotBit(Slot)) != 0 && CanPayBattleGridStep(Context, Slot);
 		}
 
 		EFlow RunTurn(FBattleContext& Context, FBattlePartyFrame& Frame)
@@ -231,6 +243,14 @@ namespace Weltall
 					if (Context.bActionsPlayed)
 					{
 						Frame.Pc = TurnEpilogue;
+						// Grid battles: AP (a gear's fuel) left after a combo may step the member back first.
+						if (OffersGridRetreat(Context, Slot))
+						{
+							Party.bGridRetreatOffered = true;
+							const EFlow Flow = Call(Context, EBattlePartyRoutine::GridMove);
+							Current(Context).Count = 1;
+							return Flow;
+						}
 						break;
 					}
 					if (!Party.bMenuFading)
@@ -312,6 +332,7 @@ namespace Weltall
 			case EBattlePartyRoutine::StartAttack: return RunStartAttack(Context, Frame);
 			case EBattlePartyRoutine::Board: return RunBoard(Context, Frame);
 			case EBattlePartyRoutine::Frames: return RunFrames(Frame);
+			case EBattlePartyRoutine::GridMove: return RunGridMove(Context, Frame);
 			case EBattlePartyRoutine::None: break;
 			}
 			return EFlow::Return;
@@ -580,7 +601,7 @@ namespace Weltall
 	{
 		Context.bActionsPlayed = true;
 		const uint8 Actor = Context.TurnActor;
-		if (Actor >= FBattleContext::PartySlotCount || Context.Party.bAutoTurn)
+		if (Actor >= FBattleContext::PartySlotCount || Context.Party.bAutoTurn || Context.Party.bGridWalk)
 		{
 			return false;
 		}
