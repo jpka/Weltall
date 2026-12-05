@@ -9,7 +9,9 @@ public class WeltallTarget : TargetRules
 		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
 		ExtraModuleNames.Add("Weltall");
 
-		if (Target.Configuration == UnrealTargetConfiguration.Shipping)
+		// An installed engine (the Epic Games Launcher's) builds only on the shared environment, with its own prebuilt
+		// Shipping engine: its packages log less, and keep the engine's server code and navigation.
+		if (Target.Configuration == UnrealTargetConfiguration.Shipping && !bIsEngineInstalled)
 		{
 			// The player's builds log the cases play carries past, so a report can name them.
 			BuildEnvironment = TargetBuildEnvironment.Unique;
